@@ -1,10 +1,13 @@
-// import 'bootstrap/css/bootstrap.min.css';
-// import 'bootstrap/js/bootstrap.min.js';
-
-import 'bootstrap.min.css'; // 引入 Bootstrap CSS
-import 'bootstrap'; // 引入 Bootstrap JS
-
+import 'bootstrap.min.css';
+import 'bootstrap';
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
 import { createApp } from 'vue';
+import { createPinia } from 'pinia';
 import App from './App.vue';
 
-createApp(App).mount('#app');
+const pinia = createPinia();
+const app = createApp(App)
+app.use(ElementPlus)
+app.use(pinia);
+app.mount('#app')

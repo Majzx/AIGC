@@ -1,4 +1,4 @@
-<template>
+ <template>
     <!-- transition 是 Vue 内置的组件，在这里我们使用了 fade 类名，它会在元素插入和删除时自动应用淡入淡出的效果。 -->
     <transition name="fade">
         <div v-if="showLoader" class="loader-wrapper">
@@ -11,7 +11,7 @@
 import { showLoader } from '../assets/js/loader';
 
 // 把数据暴露给父组件
-// const emits = defineEmits(['emits-showLoader']);
+// const emits = (['emits-showLoader']);
 // emits('emits-showLoader', showLoader);
 
 </script>
@@ -91,7 +91,6 @@ import { showLoader } from '../assets/js/loader';
     }
 }
 
-/* 定义淡入淡出效果的类 */
 .fade-enter-active,
 .fade-leave-active {
     transition: opacity 0.5s;

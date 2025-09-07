@@ -1,76 +1,110 @@
 <script setup>
-import Header from './components/Header.vue'
-import Loader from './components/Loader.vue'
+import { ref, reactive } from 'vue';
+import BackgroundDisplay from '@/components/BackgroundDisplay.vue';
+import Header from './components/Header.vue';
+import Loader from './components/Loader.vue';
 import Sidebar from './components/Sidebar.vue';
 import ModelParams from './components/ModelParams.vue';
-import { onMounted, reactive } from 'vue'
+import GalleryView from './components/GalleryView.vue';
+import Details from './components/Details.vue';
 import { loader } from './assets/js/loader';
 
-// 创建一个响应式变量来传递数据给子组件
-const data = {
+const sharedData = reactive({
     asleep: (s) => new Promise(resolve => setTimeout(resolve, s * 1000)),
     loader: loader
-}
+
+
+});
+const currentView = ref("aigcDraw"); // 默认显示“AI绘画”页面
+const workType = ref(localStorage.getItem('WorkType') || 'aigcDraw')
+const updateWorkType = (type) => {
+    workType.value = type;
+    localStorage.setItem('WorkType', type);
+};
+const start = ref(false)
+const startClick = (payload) => {
+    if (payload.status === 'painting') {
+        start.value = { status: 'painting' };
+    } else if (payload.status === 'done') {
+        start.value = { status: 'done', imageUrl: payload.imageUrl };
+    } else if (payload.status === 'error') {
+        start.value = { status: 'error' };
+    }
+    // console.log('绘图状态:', start.value);
+};
+
 </script>
-
-
-
 <template>
-    <Loader></Loader>
-    <Header v-bind="data"></Header>
-    <!-- 
-    container-fluid 这个是一个很神奇的 div， 
-    如果有时候子元素莫名其妙有 padding 啥的，
-    可以试着为父元素加一个 container-fluid 
-     -->
-    <div class="container-fluid">
-        <div class="row height-except-nav">
-            <Sidebar class="col-2 col-lg-1 h-100" v-bind="data"></Sidebar>
-            <ModelParams class="col-10 col-lg-3 rounded h-100" v-bind="data"></ModelParams>
+    <div id="app">
+        <!-- 加载器 -->
+        <Loader />
+        <!-- 顶部导航栏 -->
+        <Header v-bind="sharedData" @updateWorkType="updateWorkType" />
+        <!-- 主内容布局 -->
+        <div class="container-fluid h-100">
+            <div class="row height-except-nav">
+                <!-- 侧边栏 -->
+                <Sidebar class="col-2 col-lg-1 h-100" v-bind="sharedData" @updateWorkType="updateWorkType"
+                    v-show="workType === 'aigcDraw' || workType === 'myWorks'" />
+                <!-- 参数面板 -->
+                <ModelParams class="col-10 col-lg-3 modelwidth rounded h-100" v-bind="sharedData"
+                    v-show="workType === 'aigcDraw'" @startClick="startClick" />
+                <!-- 背景显示区 -->
+                <BackgroundDisplay class="col-12 col-lg-8 h-100" v-show="workType === 'aigcDraw'"
+                    @updateWorkType="updateWorkType" :start="start" />
+                <!-- 我的作品 -->
+                <GalleryView v-bind="sharedData" class="col-11 h-100" v-show="workType === 'myWorks'"></GalleryView>
+                <Details @updateWorkType="updateWorkType" v-show="workType === 'Details'"></Details>
+            </div>
         </div>
     </div>
 </template>
-
 <style>
-
-/* 重置所有元素的样式 */
-ul, li {
-  all: unset;
+/* 重置默认样式 */
+#app {
+    -webkit-user-select: none;
+    user-select: none;
 }
 
+ul,
+li {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.container-fluid {
+    height: auto;
+    /* overflow: hidden; */
+}
+
+/* 实用工具类 */
 .clickable {
-    cursor: pointer;
-}
-
-.cursor-pointer {
     cursor: pointer;
 }
 
 .unselectable {
     user-select: none;
-    /* 禁止选择文本 */
     -webkit-user-select: none;
-    /* 对于 Safari */
     -moz-user-select: none;
-    /* 对于 Firefox */
     -ms-user-select: none;
-    /* 对于 Internet Explorer/Edge */
 }
-</style>
 
-<style scoped>
-/* 
-    Primary: #0d6efd
-    Secondary: #6c757d
-    Success: #198754
-    Danger: #dc3545
-    Warning: #ffc107
-    Info: #0dcaf0
-    Light: #f8f9fa
-    Dark: #212529
-*/
+/* 布局相关 */
 .height-except-nav {
-    /* 80px 是 navbar 的高度 */
     height: calc(100vh - 80px);
+    /* 80px 是导航栏高度 */
+}
+
+/* 配色定义（可抽取到单独文件中） */
+:root {
+    --primary: #0d6efd;
+    --secondary: #6c757d;
+    --success: #198754;
+    --danger: #dc3545;
+    --warning: #ffc107;
+    --info: #0dcaf0;
+    --light: #f8f9fa;
+    --dark: #212529;
 }
 </style>

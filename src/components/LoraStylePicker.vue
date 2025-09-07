@@ -1,8 +1,9 @@
 <template>
     <div class="lora-style-picker">
         <!-- 顶部 Tab 分类 -->
+
         <div class="tabs scrollable">
-            <span v-for="(tab, index) in tabs" :key="index" :class="['tab', { active: currentTab === tab }]"
+            <span v-for="(tab, index) in tabs" :key="index" :class="['tab', { active: currentTab == tab }]"
                 @click="currentTab = tab">
                 {{ tab }}
             </span>
@@ -12,18 +13,15 @@
         <div class="grid">
             <div class="card" v-for="(item, index) in filteredItems" :key="index"
                 :class="{ selected: selectedItem === item }" @click="selectItem(item)">
-                <img :src="item.image" :alt="item.title" class="card-image" />
+                <img :src="item.image" :alt="item.title" class="card-image" draggable="false" />
                 <div class="card-title">{{ item.title }}</div>
             </div>
         </div>
     </div>
 </template>
 <script setup>
-import { ref, computed } from "vue";
-import { onMounted, onUnmounted } from "vue";
-
-
-
+import { ref, computed, onMounted, onUnmounted, onUpdated } from "vue";
+import { ElMessage, ElMessageBox } from 'element-plus'
 // 定义组件接收的 props
 const props = defineProps({
     tabs: {
@@ -35,14 +33,21 @@ const props = defineProps({
         required: true,
     },
 });
-
-// 当前选中的 Tab
-const currentTab = ref(props.tabs[0]);
-
-// 当前选中的卡片
+const emit = defineEmits(['cardClick']);
+const extendedTabs = ref([...props.tabs]);
+const currentTab = ref('全部');;
 const selectedItem = ref(null);
-
+const firstSelect = ref(false)
+const optimize = ref(false)
+const keyword_value = ref({
+    recommend_keyword: '',
+    value: ''
+})
 onMounted(() => {
+    if (props.tabs.length > 0) {
+        currentTab.value = props.tabs[0];
+        console.log(currentTab.value);
+    }
     const tabsElement = document.querySelector('.tabs');
     if (tabsElement) {
         tabsElement.addEventListener('wheel', onTabWheel);
@@ -55,18 +60,46 @@ onUnmounted(() => {
         tabsElement.removeEventListener('wheel', onTabWheel);
     }
 });
+onUpdated(() => {
+})
 // 根据选中的 Tab 筛选卡片
 const filteredItems = computed(() =>
-    props.items.filter(
-        (item) => currentTab.value === "推荐" || item.category === currentTab.value
-    )
+    currentTab.value === '' ? null: props.items.filter((item) => item.category === currentTab.value)
 );
 
-// 选择某个卡片
 const selectItem = (item) => {
-    selectedItem.value = item;
-    // 可以通过 emit 传递事件
-    // $emit('cardClick', item);
+    if (selectedItem.value === item) {
+        selectedItem.value = null;
+        keyword_value.value.recommend_keyword = null
+        keyword_value.value.value = null
+        emit('cardClick', keyword_value.value);
+        ElMessage({ message: '已取消选中', type: 'info' }); // 添加取消选中的提示
+    } else {
+        if (item.recommend_keyword) {
+            ElMessageBox.confirm(
+                '是否需要为该内容自动优化关键词？',
+                {
+                    confirmButtonText: '好的',
+                    cancelButtonText: '取消',
+                }
+            )
+                .then(() => {
+                    firstSelect.value = true;
+                    optimize.value = true;
+                    keyword_value.value.recommend_keyword = item.recommend_keyword
+                    // console.log(keyword_value.value);
+                    emit('cardClick', keyword_value.value)
+                })
+                .catch(() => {
+                    keyword_value.value.recommend_keyword = null
+                    // console.log(keyword_value.value);
+                    emit('cardClick', keyword_value.value)
+                });
+        }
+        selectedItem.value = item;
+        keyword_value.value.value = item.value;
+        emit('cardClick', keyword_value.value);
+    }
 };
 
 // 鼠标滚轮横向滚动
@@ -78,6 +111,8 @@ const onTabWheel = (event) => {
     }
 };
 
+
+
 </script>
 <style scoped>
 .lora-style-picker {
@@ -86,7 +121,6 @@ const onTabWheel = (event) => {
     font-family: Arial, sans-serif;
 }
 
-/* Tabs 样式 */
 .tabs {
     display: flex;
     overflow-x: auto;
@@ -96,20 +130,16 @@ const onTabWheel = (event) => {
 }
 
 .tabs::-webkit-scrollbar {
-    height: 6px;
-    /* 滚动条高度 */
+    height: 4px;
 }
 
 .tabs::-webkit-scrollbar-track {
     background: transparent;
-    /* 滚动条轨道背景（透明） */
 }
 
 .tabs::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.3);
-    /* 滑块背景，透明灰色 */
     border-radius: 10px;
-    /* 圆角滑块 */
 }
 
 .tabs::-webkit-scrollbar-thumb:hover {
@@ -118,7 +148,6 @@ const onTabWheel = (event) => {
 
 .tabs::-webkit-scrollbar-button {
     display: none;
-    /* 隐藏滚动条两端的按钮箭头 */
 }
 
 .tab {
@@ -136,7 +165,8 @@ const onTabWheel = (event) => {
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(3, 1fr);
+    /* 固定 3 列 */
     gap: 15px;
 }
 
@@ -146,6 +176,9 @@ const onTabWheel = (event) => {
     overflow: hidden;
     cursor: pointer;
     transition: transform 0.3s ease, border-color 0.3s ease;
+    background: #333;
+    aspect-ratio: 1 / 1;
+
 }
 
 .card.selected {
@@ -163,7 +196,6 @@ const onTabWheel = (event) => {
     display: block;
 }
 
-/* 标题蒙版 */
 .card-title {
     position: absolute;
     bottom: -8px;
@@ -171,13 +203,12 @@ const onTabWheel = (event) => {
     width: 100%;
     padding: 5px;
     text-align: center;
-    font-size: 14px;
+    font-size: 11px;
     background-color: rgba(0, 0, 0, 0.5);
     color: white;
     z-index: 1;
 }
 
-/* 平滑滚动 */
 .tabs {
     display: flex;
     overflow-x: auto;

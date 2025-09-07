@@ -1,22 +1,41 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, watch } from 'vue';
+import { useAuthStore } from '@/stores/auth';
 
+const authStore = useAuthStore();
 const fileInput = ref(null);
 const strengthValue = ref(60);
 const imagePreviewUrl = ref(null); // 存储图片预览 URL
 const isFaceLocked = ref(false); // 锁定人脸特征的状态
-
-// 处理文件上传
+const emit = defineEmits(["changeImg"]);
+// watch(
+//     () => authStore.update, 
+//     (newValue) => {
+//         if (newValue) {
+//             imagePreviewUrl.value = null;
+//             authStore.changeUpdateFalse();
+//         }
+//     }
+// );
 const handleFileChange = () => {
     const file = fileInput.value.files[0];
     if (file) {
         if (file.type.startsWith('image/')) {
-            imagePreviewUrl.value = URL.createObjectURL(file); // 创建图片预览 URL
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                const base64Data = e.target.result.replace(/^data:image\/\w+;base64,/, '');
+                imagePreviewUrl.value = e.target.result;
+                emit("changeImg", base64Data);
+            };
+
+            reader.readAsDataURL(file);
         } else {
             alert('请选择一个图片文件');
         }
     }
 };
+
 
 // 删除图片
 const removeImage = () => {
@@ -59,18 +78,10 @@ const triggerFileUpload = () => {
                 <label for="strength-slider">风格图强度</label>
                 <span>{{ strengthValue }}%</span>
             </div>
-            <input
-                type="range"
-                id="strength-slider"
-                min="0"
-                max="100"
-                step="1"
-                :value="strengthValue"
-                @input="updateStrength"
-                :style="{
+            <input type="range" id="strength-slider" min="0" max="100" step="1" :value="strengthValue"
+                @input="updateStrength" :style="{
                     background: `linear-gradient(90deg, #FFC107 ${strengthValue}%, #555 ${strengthValue}%)`
-                }"
-            />
+                }" />
         </div>
 
         <!-- 锁定人脸特征 -->
@@ -81,10 +92,7 @@ const triggerFileUpload = () => {
             </div>
             <div class="face-lock-toggle" @click="toggleFaceLock">
                 <span class="toggle-text">{{ isFaceLocked ? '开启' : '关闭' }}</span>
-                <div
-                    class="toggle-switch"
-                    :class="{ active: isFaceLocked }"
-                >
+                <div class="toggle-switch" :class="{ active: isFaceLocked }">
                     <div class="toggle-circle"></div>
                 </div>
             </div>
@@ -121,6 +129,7 @@ const triggerFileUpload = () => {
     cursor: pointer;
     position: relative;
     overflow: hidden;
+    transition: all 0.3s;
 }
 
 .style-upload span {
@@ -131,6 +140,10 @@ const triggerFileUpload = () => {
 
 .style-upload input {
     display: none;
+}
+
+.style-upload:hover {
+    transform: scale(1.05);
 }
 
 .image-preview {

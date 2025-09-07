@@ -5,7 +5,7 @@
         :key="option.id" 
         class="grid-item"
         :class="{ selected: selectedItem === option.id }"
-        @click="selectItem(option.id)"
+        @click="selectItem(option.id,option.text)"
       >
         <img :src="getImagePath(option.image)" :alt="option.label" class="icon" />
         <p class="text">{{ option.text }}</p>
@@ -21,17 +21,18 @@
   defineProps({
     options: {
       type: Array,
-      required: true,
-      default: () => [],
+      required: true
     },
   });
   
   // 当前选中的网格项
   const selectedItem = ref(null);
-  
+  const emits = defineEmits(['selectOptions']);
   // 处理点击事件
-  const selectItem = (id) => {
+  const selectItem = (id,text) => {
     selectedItem.value = id;
+    // console.log(text);
+    emits('selectOptions',text)
   };
   
   // 动态获取图片路径
@@ -49,7 +50,7 @@
   }
   
   .grid-item {
-    width: 81px;
+    width: 100%;
     height: 100px;
     text-align: center;
     background: #333;
@@ -57,11 +58,11 @@
     border-radius: 4px;
     overflow: hidden;
     cursor: pointer;
-    transition: box-shadow 0.2s, transform 0.2s;
     border: 2px solid transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
+    transition: all 0.3s;
   }
   
   .grid-item.selected {

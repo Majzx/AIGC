@@ -9,6 +9,10 @@ export default defineConfig({
     port: 80, // 指定端口号
     host: '0.0.0.0'
   },
+  define:{
+    VUE_APP_TITLE: JSON.stringify(process.env.VUE_APP_TITLE),
+    VUE_APP_API_URL: JSON.stringify(process.env.VUE_APP_API_URL),
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
